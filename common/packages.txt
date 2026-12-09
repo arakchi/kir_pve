@@ -1,0 +1,52 @@
+# Packages for all templates, one per line.
+# Names must exist in both Debian 13 and Ubuntu 24.04.
+
+# Base system
+qemu-guest-agent
+ca-certificates
+gnupg
+sudo
+locales
+bash-completion
+
+# Docs
+man-db
+manpages
+
+# Editors and shell tools
+vim
+mc
+screen
+tree
+file
+jq
+python3
+
+# Monitoring
+htop
+atop
+sysstat
+iotop-c
+ncdu
+lsof
+strace
+
+# Network
+curl
+wget
+rsync
+iputils-ping
+bind9-dnsutils
+mtr-tiny
+tcpdump
+net-tools
+
+# Archives
+tar
+zip
+unzip
+xz-utils
+zstd
+
+# Other
+git

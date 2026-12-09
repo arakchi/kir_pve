@@ -1,0 +1,25 @@
+#cloud-config
+# Same as base.yaml, plus Docker from the distro repository.
+hostname: __HOSTNAME__
+manage_etc_hosts: true
+
+users:
+  - name: __CI_USER__
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - "__SSH_KEY__"
+
+ssh_authorized_keys:
+  - "__SSH_KEY__"
+
+package_update: true
+package_upgrade: true
+packages:
+  - docker.io
+
+runcmd:
+  - usermod -aG docker __CI_USER__
+  - systemctl enable --now docker

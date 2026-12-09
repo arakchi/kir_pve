@@ -1,0 +1,11 @@
+# Run the rebuild once a month, on the first Sunday at night.
+[Unit]
+Description=Monthly rebuild of Proxmox VM templates
+
+[Timer]
+OnCalendar=Sun *-*-01..07 03:00
+Persistent=true
+RandomizedDelaySec=30m
+
+[Install]
+WantedBy=timers.target

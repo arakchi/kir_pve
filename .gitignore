@@ -1,0 +1,11 @@
+# Local settings and secrets
+config.local.env
+.env
+secrets/*
+!secrets/README.md
+
+# Images and build files
+*.qcow2
+*.img
+*.raw
+.cache/

@@ -1,0 +1,22 @@
+#cloud-config
+# Base user-data. new-vm.sh replaces __HOSTNAME__, __CI_USER__
+# and repeats each "__SSH_KEY__" line once per key from keys/authorized_keys.
+# Do not put real secrets here: root in the VM can read this file.
+hostname: __HOSTNAME__
+manage_etc_hosts: true
+
+users:
+  - name: __CI_USER__
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - "__SSH_KEY__"
+
+# Keys for root (the image sets disable_root: false)
+ssh_authorized_keys:
+  - "__SSH_KEY__"
+
+package_update: true
+package_upgrade: true

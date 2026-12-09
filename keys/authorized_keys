@@ -1,0 +1,2 @@
+# Public SSH keys, one per line. Lines with "#" are ignored.
+# Example: ssh-ed25519 AAAA... user@host
