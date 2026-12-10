@@ -7,7 +7,7 @@ Everything is in git, not in clicks in the web UI.
 | Image        | Template VMID | Source                                  |
 |--------------|---------------|-----------------------------------------|
 | `debian13`   | 9000          | Debian 13 trixie, `genericcloud`        |
-| `ubuntu2404` | 9001          | Ubuntu 24.04 noble, `server-cloudimg`   |
+| `ubuntu2604` | 9001          | Ubuntu 26.04 resolute, `server-cloudimg`|
 
 ## Layout
 
@@ -45,13 +45,13 @@ git clone <repo-url> /root/kir_pve && cd /root/kir_pve
 
 ```bash
 scripts/build-template.sh debian13
-scripts/build-template.sh ubuntu2404
+scripts/build-template.sh ubuntu2604
 
 # DHCP, default size (+20G disk)
 scripts/new-vm.sh debian13 101 test1 --start
 
 # Static IP, more resources, Docker snippet
-scripts/new-vm.sh ubuntu2404 102 docker1 --cores 4 --memory 4096 \
+scripts/new-vm.sh ubuntu2604 102 docker1 --cores 4 --memory 4096 \
   --ip 192.168.1.52/24 --gw 192.168.1.1 --snippet docker-host.yaml --start
 ```
 

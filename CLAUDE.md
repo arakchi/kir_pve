@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Proxmox VE VM templates (Debian 13, Ubuntu 24.04) from cloud images, for a small
+Proxmox VE VM templates (Debian 13, Ubuntu 26.04) from cloud images, for a small
 home setup: one host, about 10-12 VMs. See `README.md` for usage and notes.
 
 ## Rules
