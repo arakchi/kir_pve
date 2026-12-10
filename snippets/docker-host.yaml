@@ -1,5 +1,6 @@
 #cloud-config
-# Same as base.yaml, plus Docker from the distro repository.
+# Same as base.yaml, plus Docker from the distribution repository.
+# The user joins the docker group, so it can run docker without sudo.
 hostname: __HOSTNAME__
 manage_etc_hosts: true
 
@@ -12,6 +13,7 @@ users:
     ssh_authorized_keys:
       - "__SSH_KEY__"
 
+# The same keys for root, as in base.yaml.
 ssh_authorized_keys:
   - "__SSH_KEY__"
 
@@ -20,6 +22,7 @@ package_upgrade: true
 packages:
   - docker.io
 
+# These commands run once, at the first boot.
 runcmd:
   - usermod -aG docker __CI_USER__
   - systemctl enable --now docker

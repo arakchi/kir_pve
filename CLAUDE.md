@@ -7,6 +7,8 @@ home setup: one host, about 10-12 VMs. See `README.md` for usage and notes.
 
 - Talk to the user in Russian. No emoji, no long dashes, ASCII quotes only.
 - Code, comments and docs in English, simple B1-B2 level, short.
+  Instructions: short imperative sentences and lists. Explanations: short
+  connected sentences, not fragments. Keep both brief, no padding.
 - Bash scripts: `set -euo pipefail`, check arguments, clear error messages.
   Shared helpers live in `scripts/lib.sh`.
 - Never commit secrets (`secrets/`, `.env`, `config.local.env`) or images.

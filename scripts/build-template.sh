@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Build a Proxmox VM template from an official cloud image.
-# Steps: download, check checksum, customize with virt-customize, create template.
+# Build a Proxmox VM template from an official cloud image. The script
+# downloads and checks the image, adds our packages and files to a copy
+# of it, and creates a template from that copy.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 
@@ -30,7 +31,7 @@ cache_dir=$(abs_path "$CACHE_DIR")
 [[ -f $keys_file ]] || die "keys file not found: $keys_file"
 [[ -n $(strip_comments "$keys_file") ]] || die "no public keys in $keys_file"
 
-# Do not touch a normal VM by mistake.
+# The old template will be deleted, so make sure this VMID is not a normal VM.
 if qm status "$VMID" >/dev/null 2>&1 && ! is_template "$VMID"; then
   die "VMID $VMID is a normal VM, not a template. Refusing to delete it."
 fi
@@ -43,18 +44,19 @@ work_file="$cache_dir/build/$NAME.qcow2"
 clean_keys=$(mktemp)
 trap 'rm -f "$clean_keys" "$work_file"' EXIT
 
-# 1. Download. "-N" downloads again only if the remote file is newer.
+# Step 1: download. With "-N" wget skips the image if the local copy is
+# up to date.
 log "Downloading $URL"
 wget -q --show-progress -N -P "$cache_dir" "$URL"
 wget -q -O "$sums_file" "$SUMS_URL"
 
-# 2. Check the checksum.
+# Step 2: check the checksum.
 case $(basename "$SUMS_URL") in
   SHA512SUMS) sum_cmd=sha512sum ;;
   SHA256SUMS) sum_cmd=sha256sum ;;
   *) die "unknown checksum file: $SUMS_URL" ;;
 esac
-# Lines look like "<hash>  <file>" or "<hash> *<file>".
+# Debian lines look like "<hash>  <file>", Ubuntu lines like "<hash> *<file>".
 expected=$(awk -v f="$image_name" '{ n = $2; sub(/^\*/, "", n) } n == f { print $1 }' "$sums_file")
 [[ -n $expected ]] || die "no checksum for $image_name in $SUMS_URL"
 log "Checking $sum_cmd"
@@ -64,16 +66,16 @@ if [[ $expected != "$actual" ]]; then
   die "checksum mismatch, the file was deleted. Run the script again."
 fi
 
-# 3. Work on a copy, keep the original download.
+# Step 3: work on a copy, so that the download stays clean for the next build.
 cp "$image_file" "$work_file"
 
-# 4. Customize the image.
+# Step 4: update the system, install packages and copy files with virt-customize.
 read -ra pkgs <<< "$(strip_comments "$REPO_DIR/common/packages.txt" | xargs) $EXTRA_PACKAGES"
 pkg_list=$(IFS=,; echo "${pkgs[*]}")
 
 args=(-a "$work_file" --update --install "$pkg_list")
 
-# Copy every file from a directory into the image, owned by root.
+# Copy all files from a directory into the image and make them owned by root.
 add_files() {
   local src_dir=$1 file dest
   while IFS= read -r -d '' file; do
@@ -92,13 +94,17 @@ if [[ -f $root_pw_file ]]; then
   add_files "$REPO_DIR/common/files-root-password"
 fi
 
-# Clean up: apt cache and machine-id (each clone must get its own id).
+# Clean the apt cache and empty the machine-id. Each clone then creates its
+# own id at the first boot; with a shared id clones could get the same DHCP address.
 args+=(--run-command "apt-get clean" --truncate /etc/machine-id)
 
 log "Customizing image (this takes a few minutes)"
 virt-customize "${args[@]}"
 
-# 5. Create the template.
+# Step 5: replace the old template. Notes on the settings below:
+# virtio-scsi-single with iothread gives each disk its own I/O thread.
+# cache=none is safe on power loss; writeback is faster but can lose data.
+# The serial console is needed because cloud images write their console there.
 if qm status "$VMID" >/dev/null 2>&1; then
   log "Deleting old template $VMID"
   qm destroy "$VMID" --purge

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Rebuild all templates from images/. Used by the systemd timer.
-# One failed image does not stop the others.
+# Rebuild all templates. The systemd timer runs it once a month.
+# If one image fails, the others are still built.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 

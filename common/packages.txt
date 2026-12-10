@@ -1,5 +1,6 @@
-# Packages for all templates, one per line.
-# Names must exist in both Debian 13 and Ubuntu 26.04.
+# Packages for every template, one per line. Each name must exist in both
+# Debian 13 and Ubuntu 26.04. Packages for one image go to EXTRA_PACKAGES
+# in its file in images/.
 
 # Base system
 qemu-guest-agent

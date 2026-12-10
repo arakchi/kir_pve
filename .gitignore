@@ -4,7 +4,7 @@ config.local.env
 secrets/*
 !secrets/README.md
 
-# Images and build files
+# Downloaded images, they can be downloaded again
 *.qcow2
 *.img
 *.raw

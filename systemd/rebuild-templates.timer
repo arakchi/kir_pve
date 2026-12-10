@@ -1,4 +1,5 @@
-# Run the rebuild once a month, on the first Sunday at night.
+# Run the rebuild on the first Sunday of each month at night. If the host
+# was off at that time, the rebuild runs after the next boot.
 [Unit]
 Description=Monthly rebuild of Proxmox VM templates
 

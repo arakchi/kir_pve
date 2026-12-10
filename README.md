@@ -1,84 +1,109 @@
 # kir_pve
 
-VM templates for a small home Proxmox VE host (about 10-12 VMs).
-Templates are built from official cloud images and set up with cloud-init.
-Everything is in git, not in clicks in the web UI.
+VM templates for a small home Proxmox VE server with about 10-12 VMs.
+The templates are built from official cloud images and configured with
+cloud-init. All settings are kept in git, not in the web UI.
 
 | Image        | Template VMID | Source                                  |
 |--------------|---------------|-----------------------------------------|
 | `debian13`   | 9000          | Debian 13 trixie, `genericcloud`        |
 | `ubuntu2604` | 9001          | Ubuntu 26.04 resolute, `server-cloudimg`|
 
-## Layout
+## How it works
+
+The repository uses three levels of VM setup. The template has only what every
+VM needs, so it changes rarely. Cloud-init makes each VM unique: at the first
+boot it sets the hostname, user, SSH keys and network. Services inside the VMs
+are the third level, and we plan to manage them with Ansible later.
+
+## What is where
 
 ```
-config.env           main settings (storage, bridge, user, ...)
-images/*.conf        one file per template: name, VMID, image URL, checksums
-common/packages.txt  packages for all templates
+config.env           main settings: storage, bridge, user and so on
+images/*.conf        one file per template: name, VMID, image URL
+common/packages.txt  packages for every template
 common/files/        files copied into every image
-common/files-root-password/  extra files, only with a root password
-keys/authorized_keys public SSH keys
-snippets/*.yaml      cloud-init user-data for new VMs (optional)
+common/files-root-password/  extra files, used only with a root password
+keys/authorized_keys public SSH keys for the VMs
+snippets/*.yaml      optional cloud-init user-data for new VMs
 scripts/             build-template.sh, new-vm.sh, rebuild-all.sh
-systemd/             monthly rebuild timer
-secrets/             not in git: root password
+systemd/             timer for the monthly rebuild
+secrets/             root password, not in git
 ```
 
-Three layers: the image has only what every VM needs, cloud-init makes each VM
-unique (hostname, user, keys, network), and services go on top later (Ansible).
+## Setup
 
-## Setup (on the Proxmox host, as root)
+Run everything on the Proxmox host as root.
 
-```bash
-apt install libguestfs-tools
-git clone <repo-url> /root/kir_pve && cd /root/kir_pve
-```
-
-1. Check `config.env`. Put local changes in `config.local.env`.
-2. Add your public keys to `keys/authorized_keys`.
-3. Optional: root password (also enables SSH password login for root):
+1. Install the image tools and clone the repository:
+   ```bash
+   apt install libguestfs-tools
+   git clone <repo-url> /root/kir_pve && cd /root/kir_pve
+   ```
+2. The main settings are in `config.env`. Check the storage and bridge names.
+   Put your own changes in `config.local.env`, it is not tracked by git.
+3. Add your public SSH keys to `keys/authorized_keys`.
+4. Optional: put a root password in `secrets/root-password`. The build will
+   then also allow root to log in over SSH with this password.
    ```bash
    install -m 600 /dev/null secrets/root-password && vi secrets/root-password
    ```
 
 ## Usage
 
+Build the templates:
+
 ```bash
 scripts/build-template.sh debian13
 scripts/build-template.sh ubuntu2604
+```
 
-# DHCP, default size (+20G disk)
+Create a VM. Without options it gets an address from DHCP and 20 GB of extra disk:
+
+```bash
 scripts/new-vm.sh debian13 101 test1 --start
+```
 
-# Static IP, more resources, Docker snippet
+Create a VM with more resources, a static IP and the Docker snippet:
+
+```bash
 scripts/new-vm.sh ubuntu2604 102 docker1 --cores 4 --memory 4096 \
   --ip 192.168.1.52/24 --gw 192.168.1.1 --snippet docker-host.yaml --start
 ```
 
 Run `scripts/new-vm.sh` without arguments to see all options.
 
-Monthly rebuild:
+Turn on the monthly rebuild, so that the templates get fresh updates:
 
 ```bash
 cp systemd/rebuild-templates.* /etc/systemd/system/
 systemctl daemon-reload && systemctl enable --now rebuild-templates.timer
 ```
 
-## VMID plan
+## VMID numbers
 
-- `100-199` - VMs
-- `9000-9099` - templates (the scripts refuse to create VMs here)
+Normal VMs use 100-199 and templates use 9000-9099. The scripts do not let you
+create a normal VM in the template range.
 
-## Notes
+## Good to know
 
-- VMs are always full clones, so templates can be deleted and rebuilt.
-- `--snippet` uses `cicustom`, which replaces the user-data from Proxmox.
-  `new-vm.sh` writes a per-VM copy (`vm-<vmid>-user.yaml`) with hostname,
-  user and keys. Delete it by hand after you destroy the VM.
-  Snippets need the `snippets` content type:
-  `pvesm set local --content iso,vztmpl,backup,snippets`.
-- For a cluster with different CPUs set `CPU_TYPE=x86-64-v3`.
-- Use the Debian `generic` image instead of `genericcloud` if you need
-  hardware passthrough (GPU, NIC, USB, HBA).
-- Debug in a VM: `cloud-init status --long`, `/var/log/cloud-init.log`.
-  From the host: `qm cloudinit dump <vmid> user`.
+VMs are always full clones. They do not depend on the template, so you can
+delete and rebuild a template at any time.
+
+The `--snippet` option uses `cicustom`, which fully replaces the user-data from
+Proxmox. Because of this, the user and SSH key fields in the web UI stop working
+for that VM. `new-vm.sh` writes a copy of the snippet for each VM
+(`vm-<vmid>-user.yaml`) and puts the hostname, user and keys into it. This file
+stays on the host after you delete the VM, so remove it by hand. The storage
+also needs the `snippets` content type:
+`pvesm set local --content iso,vztmpl,backup,snippets`.
+
+`CPU_TYPE=host` gives the best speed on a single host. In a cluster with
+different CPUs, use `x86-64-v3` so that VMs can move between the nodes.
+
+The Debian `genericcloud` image has no drivers for real hardware. If you need
+to pass a GPU, network card, USB or HBA to a VM, use the `generic` image.
+
+If cloud-init does not work as expected, run `cloud-init status --long` in the
+VM and check `/var/log/cloud-init.log`. On the host,
+`qm cloudinit dump <vmid> user` shows what Proxmox passes to the VM.

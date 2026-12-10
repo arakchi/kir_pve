@@ -1,5 +1,4 @@
-# Rebuild all VM templates.
-# Change the path if the repo is not in /root/kir_pve.
+# Rebuild all VM templates. Change the path if the repo is not in /root/kir_pve.
 [Unit]
 Description=Rebuild Proxmox VM templates
 Wants=network-online.target

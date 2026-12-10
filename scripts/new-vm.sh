@@ -55,7 +55,7 @@ require_root
 require_cmd qm pvesm
 load_config
 
-# Check the input before we change anything.
+# Check all input first, so that an error does not leave a half-made VM.
 [[ $vmid =~ ^[0-9]+$ ]] || die "vmid must be a number: $vmid"
 (( vmid < 9000 || vmid > 9099 )) || die "VMIDs 9000-9099 are for templates"
 ! qm status "$vmid" >/dev/null 2>&1 || die "VMID $vmid already exists"
@@ -94,7 +94,8 @@ if [[ -n $memory ]]; then
   set_args+=(--memory "$memory")
 fi
 if [[ -n $cores ]]; then
-  # Keep net queues equal to cores. Reuse the current net0 to keep the MAC.
+  # Network queues should match the cores. Change only the queues in the
+  # current net0, otherwise the VM gets a new MAC address.
   net0=$(qm config "$vmid" | sed -n 's/^net0: //p')
   if [[ $net0 == *queues=* ]]; then
     net0=$(sed -E "s/queues=[0-9]+/queues=$cores/" <<< "$net0")
@@ -111,9 +112,9 @@ if [[ -n $dns ]]; then
 fi
 
 if [[ -n $snippet ]]; then
-  # cicustom replaces all user-data from Proxmox (user, keys, hostname),
-  # so we write them into a per-VM copy of the snippet.
-  # Network settings (ipconfig0) still work.
+  # cicustom replaces the user-data from Proxmox, so the user, keys and
+  # hostname go into a copy of the snippet for this VM. Network settings
+  # (ipconfig0) are separate and still work.
   snippet_file="vm-$vmid-user.yaml"
   log "Writing $SNIPPETS_DIR/$snippet_file"
   awk -v host="$name" -v user="$CI_USER" -v keys_file="$keys_file" '
