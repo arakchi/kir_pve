@@ -20,7 +20,7 @@ EOF
 [[ $# -eq 1 && $1 != -h && $1 != --help ]] || usage
 
 require_root
-require_cmd qm wget virt-customize sha256sum sha512sum
+require_cmd qm wget virt-customize virt-resize qemu-img numfmt sha256sum sha512sum
 load_config
 load_image "$1"
 
@@ -67,7 +67,19 @@ if [[ $expected != "$actual" ]]; then
 fi
 
 # Step 3: work on a copy, so that the download stays clean for the next build.
-cp "$image_file" "$work_file"
+# Cloud images have almost no free space, and apt fails without it. So the
+# copy is made bigger by IMAGE_GROW; virt-resize also grows the root partition
+# and its file system.
+if [[ $IMAGE_GROW == 0 ]]; then
+  cp "$image_file" "$work_file"
+else
+  log "Growing the image by $IMAGE_GROW"
+  size=$(qemu-img info --output=json "$image_file" | sed -n 's/.*"virtual-size": *\([0-9]*\).*/\1/p' | head -1)
+  [[ -n $size ]] || die "cannot read the size of $image_file"
+  grow=$(numfmt --from=iec "$IMAGE_GROW") || die "bad IMAGE_GROW value: $IMAGE_GROW"
+  qemu-img create -q -f qcow2 "$work_file" "$((size + grow))"
+  virt-resize --quiet --expand "$ROOT_PART" "$image_file" "$work_file"
+fi
 
 # Step 4: update the system, install packages and copy files with virt-customize.
 read -ra pkgs <<< "$(strip_comments "$REPO_DIR/common/packages.txt" | xargs) $EXTRA_PACKAGES"

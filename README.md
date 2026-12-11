@@ -90,6 +90,10 @@ create a normal VM in the template range.
 VMs are always full clones. They do not depend on the template, so you can
 delete and rebuild a template at any time.
 
+Cloud images have almost no free space, and apt fails without it. That is why
+the build makes the template disk 2 GB bigger than the image (`IMAGE_GROW` in
+`config.env`).
+
 The `--snippet` option uses `cicustom`, which fully replaces the user-data from
 Proxmox. Because of this, the user and SSH key fields in the web UI stop working
 for that VM. `new-vm.sh` writes a copy of the snippet for each VM

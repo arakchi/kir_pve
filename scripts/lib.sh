@@ -51,6 +51,8 @@ load_image() {
   local file="$REPO_DIR/images/$1.conf"
   [[ -f $file ]] || die "unknown image '$1'. Known images: $(list_images | xargs)"
   NAME="" VMID="" URL="" SUMS_URL="" EXTRA_PACKAGES=""
+  # The root partition in both Debian and Ubuntu cloud images.
+  ROOT_PART=/dev/sda1
   # shellcheck disable=SC1090
   source "$file"
   [[ -n $NAME && -n $VMID && -n $URL && -n $SUMS_URL ]] \
