@@ -74,7 +74,10 @@ if [[ $IMAGE_GROW == 0 ]]; then
   cp "$image_file" "$work_file"
 else
   log "Growing the image by $IMAGE_GROW"
-  size=$(qemu-img info --output=json "$image_file" | sed -n 's/.*"virtual-size": *\([0-9]*\).*/\1/p' | head -1)
+  # Take the size from the line "virtual size: 3 GiB (3221225472 bytes)".
+  # Only the main disk has this line without indent; newer QEMU also prints
+  # child nodes (the file itself), and their sizes are indented.
+  size=$(qemu-img info "$image_file" | sed -n 's/^virtual size: .*(\([0-9]*\) bytes).*/\1/p')
   [[ -n $size ]] || die "cannot read the size of $image_file"
   grow=$(numfmt --from=iec "$IMAGE_GROW") || die "bad IMAGE_GROW value: $IMAGE_GROW"
   qemu-img create -q -f qcow2 "$work_file" "$((size + grow))"
