@@ -94,6 +94,10 @@ Cloud images have almost no free space, and apt fails without it. That is why
 the build makes the template disk 2 GB bigger than the image (`IMAGE_GROW` in
 `config.env`).
 
+IPv6 is turned off in the templates, so new VMs use only IPv4. If you need
+IPv6, delete `99-disable-ipv6.conf` and `disable-ipv6.conf` in `common/files/`
+and rebuild the templates.
+
 The `--snippet` option uses `cicustom`, which fully replaces the user-data from
 Proxmox. Because of this, the user and SSH key fields in the web UI stop working
 for that VM. `new-vm.sh` writes a copy of the snippet for each VM

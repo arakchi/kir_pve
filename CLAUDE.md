@@ -18,6 +18,7 @@ home setup: one host, about 10-12 VMs. See `README.md` for usage and notes.
 
 - One host: `CPU_TYPE=host`. Default user `admin`.
 - SSH: keys for user and root; optional root password via `secrets/root-password`.
-- Network: DHCP by default, static IP with `new-vm.sh --ip/--gw`.
+- Network: DHCP by default, static IP with `new-vm.sh --ip/--gw`. IPv6 is off
+  in the templates (sysctl and a systemd-networkd drop-in).
 - Snippets are rendered per VM by `new-vm.sh` (cicustom replaces Proxmox user-data).
 - Keep it simple: no Terraform/Packer at this size. Ansible later for services.
