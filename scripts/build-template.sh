@@ -20,7 +20,7 @@ EOF
 [[ $# -eq 1 && $1 != -h && $1 != --help ]] || usage
 
 require_root
-require_cmd qm wget virt-customize virt-resize qemu-img numfmt sha256sum sha512sum
+require_cmd qm wget virt-customize guestfish qemu-img sha256sum sha512sum
 load_config
 load_image "$1"
 
@@ -67,21 +67,30 @@ if [[ $expected != "$actual" ]]; then
 fi
 
 # Step 3: work on a copy, so that the download stays clean for the next build.
-# Cloud images have almost no free space, and apt fails without it. So the
-# copy is made bigger by IMAGE_GROW; virt-resize also grows the root partition
-# and its file system.
-if [[ $IMAGE_GROW == 0 ]]; then
-  cp "$image_file" "$work_file"
-else
+cp "$image_file" "$work_file"
+
+# Cloud images have little free space, and apt can fail without it. Make the
+# disk bigger, then grow the root partition and its file system in place.
+# Do not use virt-resize here: it changes the partition numbers, and then GRUB
+# cannot find its files and the VM does not boot.
+if [[ $IMAGE_GROW != 0 ]]; then
   log "Growing the image by $IMAGE_GROW"
-  # Take the size from the line "virtual size: 3 GiB (3221225472 bytes)".
-  # Only the main disk has this line without indent; newer QEMU also prints
-  # child nodes (the file itself), and their sizes are indented.
-  size=$(qemu-img info "$image_file" | sed -n 's/^virtual size: .*(\([0-9]*\) bytes).*/\1/p')
-  [[ -n $size ]] || die "cannot read the size of $image_file"
-  grow=$(numfmt --from=iec "$IMAGE_GROW") || die "bad IMAGE_GROW value: $IMAGE_GROW"
-  qemu-img create -q -f qcow2 "$work_file" "$((size + grow))"
-  virt-resize --quiet --expand "$ROOT_PART" "$image_file" "$work_file"
+  qemu-img resize -q -f qcow2 "$work_file" "+$IMAGE_GROW"
+
+  # Take the size from the line "virtual size: 5 GiB (5368709120 bytes)".
+  # Newer QEMU also prints the size of the file itself, but with indent.
+  size=$(qemu-img info "$work_file" | sed -n 's/^virtual size: .*(\([0-9]*\) bytes).*/\1/p')
+  [[ -n $size ]] || die "cannot read the size of $work_file"
+
+  # The last 33 sectors of the disk hold the backup partition table (GPT).
+  last_sector=$((size / 512 - 34))
+  guestfish --rw --format=qcow2 -a "$work_file" <<EOF
+run
+part-expand-gpt /dev/sda
+part-resize /dev/sda $ROOT_PART $last_sector
+e2fsck /dev/sda$ROOT_PART correct:true
+resize2fs /dev/sda$ROOT_PART
+EOF
 fi
 
 # Step 4: update the system, install packages and copy files with virt-customize.
