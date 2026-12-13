@@ -90,6 +90,17 @@ if [[ $disk != 0 ]]; then
 fi
 
 set_args=()
+
+# A clone copies the tags of the template. Remove the "template" tag and keep
+# the others, if there are any.
+tags=$(qm config "$vmid" | sed -n 's/^tags: //p')
+new_tags=$(tr ';' '\n' <<< "$tags" | sed '/^template$/d' | paste -sd ';' -)
+if [[ -z $new_tags && -n $tags ]]; then
+  set_args+=(--delete tags)
+elif [[ $new_tags != "$tags" ]]; then
+  set_args+=(--tags "$new_tags")
+fi
+
 if [[ -n $memory ]]; then
   set_args+=(--memory "$memory")
 fi
